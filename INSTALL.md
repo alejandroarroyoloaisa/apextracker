@@ -127,7 +127,8 @@ Al arrancar, el servidor aplica las tablas que falten y repone las cuentas de de
 ### 4. APK para Android
 
 1. En `apps/movil/eas.json`, pon en `EXPO_PUBLIC_API_URL` la dirección de tu servicio de Render, sin barra final.
-2. Guarda el cambio en Git y genera el APK:
+2. En `apps/movil/app.json`, borra el bloque `extra`: identifica el proyecto de Expo original. EAS creará uno en tu cuenta.
+3. Guarda los cambios en Git y genera el APK:
 
 ```bash
 git commit -am "Dirección del servidor"

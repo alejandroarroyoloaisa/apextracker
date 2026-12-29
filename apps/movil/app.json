@@ -44,6 +44,11 @@
       ]
     ],
     "scheme": "apextracker",
-    "backgroundColor": "#DE2D28"
+    "backgroundColor": "#DE2D28",
+    "extra": {
+      "eas": {
+        "projectId": "166540d1-5cf5-48e8-b5cb-1d33304ba6a7"
+      }
+    }
   }
 }
