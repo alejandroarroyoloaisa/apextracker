@@ -223,9 +223,9 @@ Las contraseñas de este repositorio son solo para desarrollo y demostración. C
 
 ## Estado y próximos pasos
 
-La web y la API están completas. La app compila para Android, pero todavía no se ha probado en un teléfono ni en un emulador, y no se ha compilado para iOS.
+La web, la API y la app de Android están completas. La app se ha instalado y probado en un teléfono Android. No se ha compilado para iOS.
 
-- [ ] Probar la app en dispositivos Android e iOS.
+- [ ] Compilar la app para iOS y probarla en más dispositivos.
 - [ ] Verificar la identidad de los deportistas y sus logros.
 - [ ] Avisar cuando un cromo del álbum cambie de tipo.
 - [ ] Guardar los vídeos en un almacenamiento externo.
