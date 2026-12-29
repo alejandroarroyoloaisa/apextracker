@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+.git
+apps/movil
+apps/api/archivos
+apps/api/.env
+.env.local
+.neon
+neon.ts
+**/dist

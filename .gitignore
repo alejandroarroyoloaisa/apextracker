@@ -1,0 +1,40 @@
+# Dependencias y resultados
+node_modules/
+dist/
+.expo/
+*.tsbuildinfo
+*.log
+
+# Datos locales: fotos y vídeos subidos, copias de la base de datos
+apps/api/archivos/
+*.dump
+*.bak
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+.neon
+.npmrc
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+google-services.json
+GoogleService-Info.plist
+
+# Proyectos nativos e instalables generados por Expo
+apps/movil/android/
+apps/movil/ios/
+*.apk
+*.aab
+*.ipa
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store

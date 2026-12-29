@@ -1,0 +1,58 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, FlatList, PanResponder, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { ALTO, ANCHO, nombreTipo, plural, SIN_FILTROS, type Cromo as TCromo, type Orden } from '@apextracker/comun';
+import { useAccion, useApp, useDatos, useMazo } from '@apextracker/comun/react';
+import { BotonFiltros } from '../filtros';
+import { Boton, Cab, Cargando, Cuadro, e, Error, Fallo, nombreDe, Opcion, Texto, Titulo, Vacio } from '../piezas';
+import { useAlVolver, useIr } from '../rutas';
+import { Cromo, Icono, Tazo } from '../svg';
+import { C, F } from '../tema';
+
+const UMBRAL = 105;
+function Reverso({ c }: { c: TCromo }) {
+  const linea = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, borderTopWidth: 2, borderColor: C.tintaAlbum, paddingTop: 6 }, a = C.tintaAlbum;
+  return <View style={{ flex: 1, backgroundColor: '#EDEAE0', borderRadius: 12, padding: 16, gap: 8, overflow: 'hidden' }}><Titulo c={a} t={26}>{nombreDe(c)}</Titulo><Texto c={a} f="fuerte" t={15}>{c.posicion}, {c.club}</Texto><View style={{ backgroundColor: a, borderRadius: 8, padding: 10 }}><Texto f="fuerte" c={C.blanco}>{nombreTipo(c.tipo.id)}</Texto>{[c.tipo.evento, c.tipo.detalle].filter(Boolean).map((t) => <Texto key={t} t={15} c={C.blanco}>{t}</Texto>)}</View>{c.stats.map((s) => <View key={s.clave} style={linea}><Texto c={a} t={15}>{s.clave}</Texto><Texto c={a} f="fuerte">{s.valor}</Texto></View>)}{!!c.bio && <View style={linea}><Texto c={a} t={15}>{c.bio}</Texto></View>}</View>;
+}
+function Carta({ c, w, decide, orden }: { c: TCromo; w: number; decide: (si: boolean) => void; orden: boolean | null }) {
+  const x = useRef(new Animated.Value(0)).current, g = useRef(new Animated.Value(0)).current, vuelta = useRef(false), sale = useRef(false), quieto = useRef(false), ref = useRef(decide); ref.current = decide;
+  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((q) => { quieto.current = q; }); }, []);
+  const fuera = (si: boolean) => { if (sale.current) return; sale.current = true; Animated.timing(x, { toValue: si ? 640 : -640, duration: quieto.current ? 0 : 240, useNativeDriver: true }).start(() => ref.current(si)); };
+  const gira = () => { vuelta.current = !vuelta.current; Animated.timing(g, { toValue: vuelta.current ? 1 : 0, duration: quieto.current ? 0 : 420, useNativeDriver: true }).start(); };
+  useEffect(() => { if (orden !== null) fuera(orden); }, [orden]);
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > 6, onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, s) => { if (!sale.current) x.setValue(s.dx); },
+    onPanResponderRelease: (_, s) => { if (sale.current) return; if (Math.abs(s.dx) > UMBRAL || (Math.abs(s.vx) > 0.9 && Math.abs(s.dx) > 40)) return fuera(s.dx > 0); Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(); if (Math.abs(s.dx) < 6 && Math.abs(s.dy) < 6) gira(); },
+    onPanResponderTerminate: () => { Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(); },
+  }), []);
+  const cara = (a: string, b: string) => ({ backfaceVisibility: 'hidden' as const, transform: [{ perspective: 1200 }, { rotateY: g.interpolate({ inputRange: [0, 1], outputRange: [a, b] }) }] }), op = (s: number) => x.interpolate({ inputRange: s > 0 ? [0, UMBRAL] : [-UMBRAL, 0], outputRange: s > 0 ? [0, 1] : [1, 0], extrapolate: 'clamp' });
+  const sello = (s: number, t: string) => <Animated.View pointerEvents="none" style={{ position: 'absolute', top: '34%', [s > 0 ? 'left' : 'right']: 14, opacity: op(s), backgroundColor: s > 0 ? '#0B8A52' : C.tinta, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10, transform: [{ rotate: s > 0 ? '-10deg' : '10deg' }] }}><Titulo c={C.blanco} t={29}>{t}</Titulo></Animated.View>;
+  return <Animated.View {...pan.panHandlers} testID="carta" accessible accessibilityLabel={`${nombreDe(c)}, ${c.deporte}. ${nombreTipo(c.tipo.id)}`} accessibilityHint="Desliza a la derecha para guardar y a la izquierda para dejar pasar" accessibilityActions={[{ name: 'guardar', label: 'Al álbum' }, { name: 'pasar', label: 'Ahora no' }]} onAccessibilityAction={(a) => fuera(a.nativeEvent.actionName === 'guardar')} style={[StyleSheet.absoluteFill, { transform: [{ translateX: x }, { rotate: x.interpolate({ inputRange: [-360, 360], outputRange: ['-20deg', '20deg'] }) }] }]}><Animated.View style={cara('0deg', '180deg')}><Cromo c={c} w={w} esquina /></Animated.View><Animated.View style={[StyleSheet.absoluteFill, cara('180deg', '360deg')]}><Reverso c={c} /></Animated.View>{sello(1, 'Al álbum')}{sello(-1, 'Ahora no')}</Animated.View>;
+}
+function Sobre({ w }: { w: number }) {
+  const [h, ponH] = useState(0), n = Math.max(1, Math.round(w / 30)), p = w / n;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 5, right: 5, top: 190, bottom: 0 }} onLayout={(x) => ponH(x.nativeEvent.layout.height)}>{h > 0 && <Svg width={w} height={h}><Defs><LinearGradient id="sobre" x1="0" y1="0" x2="1" y2="0">{[[0, '#E0A800'], [0.09, '#FFD93B'], [0.14, '#FFE680'], [0.24, '#FFCF14'], [0.72, '#FFD21F'], [0.86, '#FFE98C'], [1, '#DFA600']].map(([o, c]) => <Stop key={o} offset={o} stopColor={c as string} />)}</LinearGradient></Defs><Path fill="url(#sobre)" d={`M0 16${Array.from({ length: n }, (_, i) => `L${(i + 0.5) * p} 0L${(i + 1) * p} 16`).join('')}V${h}H0Z`} /></Svg>}</View>;
+}
+export function Descubrir() {
+  const m = useMazo(), ir = useIr(), { width, height } = useWindowDimensions(), [orden, ponOrden] = useState<{ si: boolean; id: string } | null>(null), [top, sig] = m.cola, w = Math.min(284, width * 0.74, Math.max(170, (height - 420) * 0.706)), manda = (si: boolean) => top && ponOrden({ si, id: top.id });
+  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.rojo }}><Cab sin t="ApexTracker" der={<BotonFiltros />} />{!!m.aviso && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><Error>{m.aviso}</Error></View>}
+    {!top ? <View style={[e.hoja, { flexGrow: 0, margin: 16, borderRadius: 22 }]}>{m.estado === 'cargando' ? <Cargando /> : m.estado === 'error' ? <Fallo error={m.error} otra={m.recargar} /> : <Vacio t="No quedan cromos en el sobre"><Texto>Prueba a quitar algún filtro, o recupera a quien dejaste pasar.</Texto><Boton onPress={m.recargar}>Abrir otro sobre</Boton><Boton color="amarillo" onPress={() => ir.navigate('Descartados')}>Ver descartados</Boton></Vacio>}</View> :
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, overflow: 'hidden' }}><Sobre w={width - 10} />
+        <View style={{ width: w, height: (w * ALTO) / ANCHO, zIndex: 2 }}>{sig && <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 0.96 }, { translateY: 8 }] }]}><Cromo c={sig} w={w} /></View>}<Carta key={top.id} c={top} w={w} decide={(si) => { ponOrden(null); m.decide(si); }} orden={orden?.id === top.id ? orden.si : null} /></View>
+        <View style={{ flexDirection: 'row', gap: 6, minHeight: 118 }}>{top.tazos.map((l) => <View key={l.id} style={{ width: 108, alignItems: 'center', gap: 4 }}><Tazo l={l} c1={top.color1} c2={top.color2} w={84} /><Texto f="fuerte" t={13.5} style={{ textAlign: 'center', lineHeight: 16 }}>{l.titulo}</Texto></View>)}</View>
+        <View style={[e.fila, { gap: 7 }]}><Cuadro alto={56} n="deshacer" etiqueta="Deshacer el último" fondo={C.rojo} c={C.blanco} disabled={!m.ultimo} onPress={m.deshace} /><Boton color="blanco" icono="equis" style={{ minHeight: 56, borderWidth: 0, paddingHorizontal: 13 }} onPress={() => manda(false)}>Ahora no</Boton><Boton icono="ok" style={{ minHeight: 56, paddingHorizontal: 13 }} onPress={() => manda(true)}>Al álbum</Boton><Cuadro alto={56} n="ficha" etiqueta="Ver el perfil completo" fondo={C.rojo} c={C.blanco} onPress={() => ir.navigate('Perfil', { id: top.id })} /></View></View>}
+  </SafeAreaView>;
+}
+const ORDENES: [Orden, string][] = [['apellido', 'Apellido'], ['deporte', 'Deporte'], ['joven', 'Más jóvenes']];
+export function Buscar() {
+  const { api, usuario, filtros, ponFiltros, refrescar, toca } = useApp(), ir = useIr(), a = useAccion(), [q, ponQ] = useState(''), [espera, ponEspera] = useState(''), [orden, ponOrden] = useState<Orden>('apellido');
+  useEffect(() => { const t = setTimeout(() => ponEspera(q), 250); return () => clearTimeout(t); }, [q]);
+  const d = useDatos(() => api.buscar(filtros, espera, orden), [api, filtros, espera, orden]), l = d.datos?.elementos ?? []; useAlVolver(d.recargar);
+  const alterna = (c: TCromo) => a.hacer(async () => { await (c.enAlbum ? api.quitar(c.id) : api.guardar(c.id)); if (!c.enAlbum) toca(c.id); d.ponDatos((x) => x && { ...x, elementos: x.elementos.map((y) => (y.id === c.id ? { ...y, enAlbum: !c.enAlbum } : y)) }); await refrescar(); });
+  const mas = () => { if (d.datos && l.length < d.datos.total) void a.hacer(async () => { const p = await api.buscar(filtros, espera, orden, l.length); d.ponDatos((x) => x && { total: p.total, elementos: [...x.elementos, ...p.elementos.filter((y) => !x.elementos.some((z) => z.id === y.id))] }); }); };
+  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.rojo }}><Cab sin={!!usuario} t="Buscar" /><View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 12 }}><View style={e.fila}><View style={[e.fila, e.crece, { backgroundColor: C.blanco, borderRadius: 12, paddingHorizontal: 12, height: 48, gap: 8 }]}><Icono n="lupa" t={20} /><TextInput accessibilityLabel="Buscar por nombre o club" placeholder="Nombre o club" placeholderTextColor="#666C80" value={q} onChangeText={ponQ} autoCorrect={false} returnKeyType="search" style={{ flex: 1, minWidth: 0, fontFamily: F.media, fontSize: 16, color: C.tinta }} /></View><BotonFiltros /></View><View style={{ flexDirection: 'row', gap: 6 }}>{ORDENES.map(([o, t]) => <Opcion key={o} sel={orden === o} onPress={() => ponOrden(o)} style={{ flex: 1, paddingHorizontal: 4 }}>{t}</Opcion>)}</View></View>
+    <View style={[e.hoja, { flex: 1, paddingBottom: 0, paddingTop: 12, gap: 6 }]}><Error>{a.error}</Error>{d.error ? <Fallo error={d.error} otra={d.recargar} /> : !d.datos ? <Cargando /> : <FlatList data={l} keyExtractor={(c) => c.id} onEndReached={mas} keyboardShouldPersistTaps="handled" ListHeaderComponent={<Texto f="fuerte">{plural(d.datos.total, 'deportista', 'deportistas')}</Texto>} ListEmptyComponent={<Vacio t="Nadie con esos datos"><Texto>Revisa cómo se escribe o quita algún filtro.</Texto><Boton onPress={() => { ponQ(''); ponFiltros(SIN_FILTROS); }}>Borrar búsqueda</Boton></Vacio>}
+      renderItem={({ item: c }) => <View style={e.linea}><Pressable accessibilityRole="button" accessibilityLabel={`Ver el perfil de ${nombreDe(c)}`} onPress={() => ir.navigate('Perfil', { id: c.id })} style={[e.fila, e.crece, { gap: 14 }]}><Cromo c={c} w={58} /><View style={e.crece}><Texto f="fuerte" t={17} numberOfLines={1}>{nombreDe(c)}</Texto><Texto t={15} numberOfLines={1}>{c.deporte}, {c.edad} años</Texto><Texto t={15} numberOfLines={1}>{c.club}</Texto><Texto t={15}>{nombreTipo(c.tipo.id)}</Texto></View></Pressable>{usuario && <Cuadro n={c.enAlbum ? 'ok' : 'mas'} sel={c.enAlbum} etiqueta={`${c.enAlbum ? 'Quitar del álbum' : 'Guardar en el álbum'} a ${nombreDe(c)}`} fondo={c.enAlbum ? C.tinta : C.suave} c={c.enAlbum ? C.blanco : C.tinta} onPress={() => alterna(c)} />}</View>} />}</View></SafeAreaView>;
+}

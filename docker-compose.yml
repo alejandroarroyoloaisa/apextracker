@@ -1,0 +1,37 @@
+name: apextracker
+services:
+  bd:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: apex
+      POSTGRES_PASSWORD: ${BD_CLAVE:-apex}
+      POSTGRES_DB: apextracker
+    ports: ["127.0.0.1:5435:5432"]
+    volumes: ["bd:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apex -d apextracker"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  # Buzón de desarrollo: recoge los correos que envía la API y los enseña en http://localhost:8026
+  correo:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1026:1025", "127.0.0.1:8026:8025"]
+  # Todo en un contenedor (API + web compilada): docker compose --profile completo up -d --build
+  app:
+    profiles: [completo]
+    build: .
+    depends_on:
+      bd: { condition: service_healthy }
+    environment:
+      BD_URL: postgres://apex:${BD_CLAVE:-apex}@bd:5432/apextracker
+      SMTP_URL: ${SMTP_URL:-smtp://correo:1025}
+      CORREO_DE: ${CORREO_DE:-ApexTracker <no-responder@apextracker.test>}
+      URL_WEB: ${URL_WEB:-http://localhost:4000}
+      COOKIE_SEGURA: ${COOKIE_SEGURA:-no}
+      TRAS_PROXY: ${TRAS_PROXY:-no}
+    ports: ["4000:4000"]
+    volumes: ["archivos:/app/apps/api/archivos"]
+volumes:
+  bd:
+  archivos:

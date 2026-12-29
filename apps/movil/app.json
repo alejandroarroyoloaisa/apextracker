@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "ApexTracker",
+    "slug": "apextracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "test.apextracker.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#DE2D28",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "test.apextracker.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ApexTracker necesita tus fotos y vídeos para añadirlos a tu cromo.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#DE2D28"
+        }
+      ]
+    ],
+    "scheme": "apextracker",
+    "backgroundColor": "#DE2D28"
+  }
+}

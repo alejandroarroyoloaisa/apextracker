@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { DIAS_DESCARTE, nombreTipo, plural, TIPOS, type Cromo as TCromo } from '@apextracker/comun';
+import { useAccion, useApp, useDatos } from '@apextracker/comun/react';
+import { Cabecera, Campo, Cargando, Cromo, EnlaceCromo, Error, Fallo, Icono, nombreDe, Opcion, Vacio } from '../piezas.tsx';
+
+const rotulo = (c: TCromo) => (c.pausa ? 'En pausa' : nombreTipo(c.tipo.id));
+export function Album() {
+  const { api } = useApp(), d = useDatos(() => api.album(), [api]), [tipo, ponTipo] = useState(''), l = d.datos ?? [], hay = TIPOS.map((t) => t.nombre as string).concat('En pausa').filter((t) => l.some((c) => rotulo(c) === t));
+  const huecos = tipo ? 0 : Math.max(12 - l.length, 6 - (l.length % 6));
+  return <div><header className="cab-roja"><div><h1>Mi álbum</h1><p>{plural(l.length, 'cromo pegado', 'cromos pegados')}</p></div>{l.length > 0 && <Link className="boton amarillo chico" to="/compartir"><Icono n="enviar" t={20} />Compartir</Link>}</header>
+    {hay.length > 1 && <div className="tira-opciones" role="group" aria-label="Tipo de cromo"><Opcion sel={!tipo} alPulsar={() => ponTipo('')}>Todos</Opcion>{hay.map((t) => <Opcion key={t} sel={tipo === t} alPulsar={() => ponTipo(t)}>{t}</Opcion>)}</div>}
+    <div className="pagina-album">{d.error ? <Fallo error={d.error} otra={d.recargar} /> : !d.datos ? <Cargando /> : !l.length ? <Vacio t="Tu álbum está por estrenar"><p>Abre el sobre y desliza a la derecha los cromos que quieras guardar.</p><Link className="boton" to="/">Descubrir deportistas</Link></Vacio> :
+      <div className="rejilla">{l.filter((c) => !tipo || rotulo(c) === tipo).map((c) => <EnlaceCromo key={c.id} c={c} pie={<><strong>{c.apellidos}</strong><span>{rotulo(c)}</span></>} />)}{Array.from({ length: huecos }, (_, i) => <span className="hueco numero" key={i} aria-hidden="true">{l.length + i + 1}</span>)}</div>}</div></div>;
+}
+export function Descartados() {
+  const { api, refrescar } = useApp(), d = useDatos(() => api.descartes(), [api]), a = useAccion(), [sel, ponSel] = useState<string[]>([]), l = d.datos ?? [];
+  const recupera = () => a.hacer(async () => { await api.recuperar(sel); ponSel([]); await Promise.all([d.recargar(), refrescar()]); });
+  return <><Cabecera t="Descartados" a="/cuenta" /><div className="hoja estrecha"><p>No te saldrán en Descubrir durante {DIAS_DESCARTE} días. En Buscar aparecen siempre.</p>{d.error ? <Fallo error={d.error} otra={d.recargar} /> : !d.datos ? <Cargando /> : !l.length ? <Vacio t="No has descartado a nadie"><p>Cuando dejes pasar un cromo, aparecerá aquí con los días que le quedan para volver.</p></Vacio> : <>
+    <button className="texto" onClick={() => ponSel(sel.length === l.length ? [] : l.map((x) => x.cromo.id))}>{sel.length === l.length ? 'Quitar la selección' : 'Seleccionar todos'}</button>
+    <ul className="resultados">{l.map(({ cromo: c, dias }) => <li key={c.id}><label className="descarte"><input type="checkbox" checked={sel.includes(c.id)} onChange={() => ponSel(sel.includes(c.id) ? sel.filter((x) => x !== c.id) : [...sel, c.id])} /><span className="mini"><Cromo c={c} gris /></span><span className="textos"><strong>{nombreDe(c)}</strong><span>{c.deporte}</span><span className="barra"><i style={{ width: 100 - dias + '%' }} /></span><b>{dias === 1 ? 'Vuelve en 1 día' : `Vuelve en ${dias} días`}</b></span></label></li>)}</ul>
+    <Error>{a.error}</Error><div className="pie-fijo"><button className="boton ancho" disabled={!sel.length || a.ocupado} onClick={recupera}>{sel.length ? `Recuperar ${sel.length}` : 'Elige a quién recuperar'}</button></div></>}</div></>;
+}
+export function Compartir() {
+  const { api, usuario } = useApp(), inicial: string[] | undefined = useLocation().state?.ids, d = useDatos(async () => { const l = (await api.album()).filter((c) => !c.pausa); if (usuario?.esDeportista && usuario.visible) l.push(await api.miCromo()); return l; }, [api]), a = useAccion();
+  const [modo, ponModo] = useState<'todo' | 'elige'>(inicial ? 'elige' : 'todo'), [sel, ponSel] = useState<string[]>(inicial ?? []), [para, ponPara] = useState(''), [hecho, ponHecho] = useState(''), l = d.datos ?? [];
+  const ids = modo === 'todo' ? l.filter((c) => c.id !== usuario!.id).map((c) => c.id) : l.filter((c) => sel.includes(c.id)).map((c) => c.id), van = plural(ids.length, 'cromo', 'cromos');
+  const envia = () => a.hacer(async () => { ponHecho(''); const e = await api.compartir(ids, para); ponHecho(`Enviado a @${e.para}: ${van}.`); ponPara(''); });
+  const copia = () => a.hacer(async () => { ponHecho(''); const e = await api.compartir(ids, ''); try { await navigator.clipboard.writeText(e.enlace); ponHecho(`Enlace copiado: ${e.enlace}`); } catch { ponHecho(`Tu enlace: ${e.enlace}`); } });
+  return <><Cabecera t="Compartir" a="/album" /><div className="hoja ancha compartir"><div><div className="opciones dos-op"><Opcion sel={modo === 'todo'} alPulsar={() => ponModo('todo')}>Todo mi álbum</Opcion><Opcion sel={modo === 'elige'} alPulsar={() => ponModo('elige')}>Elegir cromos</Opcion></div>
+    {d.error ? <Fallo error={d.error} otra={d.recargar} /> : !d.datos ? <Cargando /> : <div className="rejilla">{(modo === 'todo' ? l.filter((c) => c.id !== usuario!.id) : l).map((c) => { const s = ids.includes(c.id); return <button key={c.id} className={'enlace-cromo elegible' + (s ? '' : ' tenue')} aria-pressed={s} aria-label={`Compartir a ${nombreDe(c)}`} onClick={() => { ponModo('elige'); ponSel(s ? ids.filter((x) => x !== c.id) : [...ids, c.id]); }}><Cromo c={c} /><i className="marca-sel"><Icono n={s ? 'ok' : 'mas'} t={18} /></i><strong>{c.id === usuario!.id ? 'Tu cromo' : c.apellidos}</strong></button>; })}</div>}</div>
+    <form className="caja" onSubmit={(e) => { e.preventDefault(); if (!para.trim()) return a.ponError('Escribe el usuario de quien lo recibe, o copia el enlace.'); void envia(); }}><strong>Vas a compartir {van}</strong><Campo t="Usuario de ApexTracker" placeholder="@usuario" autoCapitalize="none" autoComplete="off" value={para} onChange={(e) => ponPara(e.target.value)} /><Error>{a.error}</Error>{hecho && <p role="status" className="bien">{hecho}</p>}<div className="fila"><button type="button" className="boton amarillo ancho" disabled={!ids.length || a.ocupado} onClick={copia}>Copiar enlace</button><button className="boton ancho" disabled={!ids.length || a.ocupado}>Enviar</button></div><small>Quien tenga el enlace podrá ver estos cromos sin cuenta.</small></form></div></>;
+}
+const fecha = (f: string) => new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+export function Recibidos() {
+  const { api } = useApp(), d = useDatos(() => api.recibidos(), [api]);
+  return <><Cabecera t="Compartidos conmigo" a="/cuenta" /><div className="hoja estrecha">{d.error ? <Fallo error={d.error} otra={d.recargar} /> : !d.datos ? <Cargando /> : !d.datos.length ? <Vacio t="Nadie te ha enviado su álbum todavía"><p>Dale a tus amistades tu usuario para que te lo manden.</p></Vacio> : <div className="filas">{d.datos.map((e) => <Link key={e.id} to={`/c/${e.id}`}><span><strong>{e.de.nombre} <small>@{e.de.usuario}</small></strong>{plural(e.total, 'cromo', 'cromos')}, {fecha(e.creado)}</span>{!e.visto && <i className="nuevo">Nuevo</i>}<Icono n="sigue" /></Link>)}</div>}</div></>;
+}
+export function EnvioAbierto() {
+  const { id = '' } = useParams(), { api, usuario, refrescar } = useApp(), ir = useNavigate(), d = useDatos(async () => { const e = await api.envio(id); if (usuario) void refrescar(); return e; }, [api, id]), a = useAccion(), e = d.datos, faltan = e?.cromos.filter((c) => !c.enAlbum && c.id !== usuario?.id) ?? [];
+  const guarda = () => a.hacer(async () => { for (const c of faltan) await api.guardar(c.id); await Promise.all([d.recargar(), refrescar()]); });
+  return <><Cabecera t={e ? `El álbum de ${e.de.nombre}` : 'Álbum compartido'} a={usuario ? '/recibidos' : '/'} /><div className="pagina-album">{d.error ? <Fallo error={d.error} otra={d.recargar} /> : !e ? <Cargando /> : <><p>{plural(e.cromos.length, 'cromo', 'cromos')}. Toca uno para ver su perfil.</p><div className="rejilla grandes">{e.cromos.map((c) => <EnlaceCromo key={c.id} c={c} pie={<><strong>{nombreDe(c)}</strong><span>{c.enAlbum ? 'En tu álbum' : c.deporte}</span></>} />)}</div><Error>{a.error}</Error>{usuario ? faltan.length > 0 && <button className="boton" disabled={a.ocupado} onClick={guarda}>Guardar {faltan.length === 1 ? 'el que me falta' : `los ${faltan.length} que me faltan`}</button> : <button className="boton" onClick={() => ir('/registro', { state: { a: `/c/${id}` } })}>Crear una cuenta y empezar mi álbum</button>}</>}</div></>;
+}

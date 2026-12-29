@@ -1,0 +1,19 @@
+# Despliegue en Render (plan gratuito) con la base de datos en Neon. Pasos en INSTALL.md, apartado C.
+services:
+  - type: web
+    name: apextracker
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/salud
+    envVars:
+      - key: BD_URL # Render la pide al crear el servicio: es la cadena de conexión de Neon
+        sync: false
+      - key: COOKIE_SEGURA
+        value: si
+      - key: TRAS_PROXY
+        value: si
+      - key: ARCHIVOS_EN_BD # el disco del plan gratuito se vacía en cada reinicio
+        value: si
+      - key: DEMO # carga las cuentas de prueba si faltan
+        value: si
