@@ -126,7 +126,7 @@ Al arrancar, el servidor aplica las tablas que falten y repone las cuentas de de
 
 ### 4. APK para Android
 
-1. En `apps/movil/eas.json`, cambia `https://CAMBIA-ESTO.onrender.com` por la dirección de Render, sin barra final.
+1. En `apps/movil/eas.json`, pon en `EXPO_PUBLIC_API_URL` la dirección de tu servicio de Render, sin barra final.
 2. Guarda el cambio en Git y genera el APK:
 
 ```bash
